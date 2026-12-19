@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>GlassPulse</title>
+<style>
+:root{color-scheme:dark;--mint:#67eac3;--muted:#a2acb9;--line:#31363f;--surface:#1c2028;--ink:#eff3f8}
+*{box-sizing:border-box}
+body{margin:0;background:#12151b;color:var(--ink);font:13px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;user-select:none}
+button,select,input{color:inherit;font:inherit;accent-color:var(--mint);outline:none}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button,select,input[type=range],input[type=color],input[type=checkbox]{cursor:pointer}
+button,select,input[type=text]{border:1px solid #393f4a;border-radius:8px;background:#242932;padding:6px 11px}
+button:hover{background:#303842}
+button:active{transform:translateY(1px)}
+button.primary{color:#0d3029;background:var(--mint);border:0;font-weight:650;padding:7px 24px}
+button.primary:hover{background:#94f7d8}
+button.link{background:transparent;border:0;padding:5px;color:var(--mint);font-size:12px}
+button.link:hover{color:white}
+h1,h2,p{margin:0}
+h1{font-size:21px;letter-spacing:-.6px}
+h2{font-size:14px;font-weight:650}
+small,.sub{font-size:12px;color:var(--muted)}
+.wrap{max-width:790px;margin:auto;padding:0 24px}
+header,.row,.head,footer,.inline,.logo,.color{display:flex;align-items:center;gap:10px}
+header{padding:17px 0 14px;justify-content:space-between}
+.logo svg{width:30px;height:30px}
+.live{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.live:before{content:'';height:7px;width:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 9px #67eac365}
+.preview{position:relative;isolation:isolate;border-radius:16px;overflow:hidden;display:grid;place-items:center;height:100px;background:radial-gradient(ellipse 45% 165% at 88% 0%,#38867c,transparent 75%),radial-gradient(ellipse 57% 180% at 12% 120%,#59498e,transparent 85%),linear-gradient(115deg,#1c2434,#302a44 50%,#153b43);box-shadow:inset 0 0 0 1px #ffffff0d}
+.preview:before{content:"";position:absolute;inset:-50%;background:repeating-radial-gradient(ellipse 45% 78% at 64% -20%,transparent 0 12px,#fff1 13px,transparent 14px);transform:rotate(-15deg);z-index:-1}
+#sample{display:grid;grid-template-columns:repeat(3,auto);align-items:center;gap:3px 22px;white-space:nowrap;padding:11px 19px;box-shadow:0 7px 22px #0003,inset 0 1px 2px #ffffff38;transform-origin:center;position:absolute;max-width:none}
+#sample b{font-weight:inherit}
+nav{display:flex;gap:26px;border-bottom:1px solid var(--line);margin:6px 0 15px}
+nav button{padding:12px 2px 11px;background:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--muted);font-size:14px}
+nav button.on{color:var(--mint);border-color:var(--mint);font-weight:600}
+nav button:hover{background:none;color:white}
+section{padding-bottom:62px}
+[hidden]{display:none!important}
+.head{justify-content:space-between;margin:11px 0 8px;min-height:26px}
+.box{background:var(--surface);border-radius:13px;border:1px solid #2a3039;padding:0 15px}
+.row{min-height:52px;justify-content:space-between}
+.row+.row{border-top:1px solid var(--line)}
+.row .sub{margin-top:3px}
+select{min-width:0;max-width:220px;flex:1}
+input[type=checkbox]{margin:0;appearance:none;flex:none;width:35px;height:20px;padding:3px;background:#525865;border-radius:20px;transition:.15s}
+input[type=checkbox]:before{display:block;content:'';width:14px;height:14px;background:white;border-radius:50%;transition:.15s}
+input[type=checkbox]:checked{background:var(--mint)}
+input[type=checkbox]:checked:before{background:#102e26;transform:translateX(15px)}
+input[type=color]{border:1px solid #ffffff30;border-radius:6px;background:none;width:28px;height:23px;padding:0}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:none;border-radius:5px}
+.color{gap:7px}
+.range{display:grid;grid-template-columns:58px 1fr 44px;align-items:center;gap:9px;flex:1;min-width:0}
+output{font-variant-numeric:tabular-nums;text-align:right;color:var(--mint)}
+input[type=range]{min-width:30px;width:100%;margin:0;height:5px}
+.divider{background:var(--line);width:1px;height:20px;margin:0 6px}
+.metric{display:grid;grid-template-columns:74px 45px 1fr;gap:7px;align-items:center;color:#bcc6d1;font-size:12px}
+.metric input{width:100%;min-width:0;font-size:13px;padding:6px 8px;color:white;background:#1d222b}
+.metric .symbol{text-align:center;padding:6px 0}
+#fields,.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 22px}
+.sliders{gap:0 28px;padding:6px 15px}
+.sliders .range{min-height:41px}
+#behavior .row{padding:6px 0;min-height:54px}
+#behavior .sub{margin-top:1px}
+#behavior .row button:disabled{opacity:.55;cursor:wait}
+body:has(#behavior:not([hidden])) .preview,body:has(#behavior:not([hidden])) .live{display:none}
+body:has(#behavior:not([hidden])) nav{margin-top:0}
+#behavior .row button{white-space:nowrap}
+#status{font-size:12px;color:var(--mint);overflow-wrap:anywhere}
+footer{position:fixed;bottom:0;left:0;right:0;justify-content:space-between;background:#151920;border-top:1px solid var(--line);padding:12px 24px}
+#toast{color:var(--muted);font-size:12px}
+#toast.err{color:#ffbf8f}
+#help{padding-top:12px;line-height:1.8}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:#343b46;border-radius:8px}
+@media(max-width:555px){.wrap{padding:0 14px}.metric{grid-template-columns:65px 35px 1fr;gap:4px}#fields,.sliders{column-gap:12px}.range{grid-template-columns:50px 1fr 36px;gap:3px}.row{gap:6px}select{max-width:145px}}
+</style>
+<div class="wrap">
+<header><div class="logo"><svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="#163631" stroke="#67eac3"/><path d="M5 17H10L13 8L18 24L21 14L23 17H27" fill="none" stroke="#67eac3" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>GlassPulse</h1></div><span class="live">实时预览 · 每秒更新</span></header>
+<div class="preview"><div id="sample"></div></div>
+<nav><button class="on">文字与布局</button><button>玻璃效果</button><button>行为与采集</button></nav>
+<section>
+<div class="box">
+<div class="row"><span>字体</span><select data-key="font" aria-label="字体"></select><label class="inline">加粗<input data-key="bold" type="checkbox"></label><span class="divider"></span><label class="color"><input data-key="label" type="color">文案</label><label class="color"><input data-key="accent" type="color">数值</label></div>
+<div class="row" id="sizes"></div>
+</div>
+<div class="head"><h2>文案与图标</h2><div><button class="link" id="icons">添加一组图标</button> <button class="link" id="resetText">恢复默认</button></div></div>
+<div id="fields"></div>
+<p id="help" class="sub">小框可输入符号或表情，留空即可隐藏图标。调整字号和文案时，浮窗会自动适应宽度。</p>
+</section>
+<section hidden>
+<div class="box"><label class="row"><div>实时玻璃背景<div id="status">rf-glass</div></div><input type="checkbox" data-key="glass"></label></div>
+<div class="head"><h2>光学参数</h2><button class="link" id="resetGlass">恢复默认</button></div>
+<div class="box sliders" id="optics"></div>
+<div class="head"><h2>背景着色</h2><label class="color"><input type="color" data-key="wash">色调</label></div>
+<div class="box sliders" id="wash"></div>
+<p class="sub" style="margin-top:9px">请在桌面浮窗上查看实际折射效果。关闭玻璃后仅保留背景色和文字。</p>
+</section>
+<section id="behavior" hidden>
+<div class="box">
+<label class="row"><div>始终置顶<div class="sub">关闭后，普通窗口可以盖住浮窗。</div></div><input data-key="topmost" type="checkbox"></label>
+<label class="row"><div>全屏时隐藏<div class="sub">同一显示器退出全屏后，浮窗自动恢复。</div></div><input data-key="hide" type="checkbox"></label>
+<label class="row"><div>锁定位置和缩放<div class="sub">关闭后可拖动浮窗，滚动鼠标滚轮缩放。</div></div><input data-key="locked" type="checkbox"></label>
+<label class="row"><div>开机静默启动<div class="sub">登录 Windows 后仅显示浮窗和托盘图标。</div></div><input data-key="startup" type="checkbox"></label>
+</div>
+<div class="head"><h2>传感器</h2><button class="link" id="position">回到 Dock 预设位置</button></div>
+<div class="box">
+<div class="row"><div>CPU 封装温度<div class="sub" id="tempState"></div></div><button id="sensor">仅本次授权</button></div>
+<div class="row"><div>温度长期授权<div class="sub" id="readerState">确认一次 UAC，之后由 Windows 计划任务按需读取温度。</div></div><button id="reader" disabled>检查中…</button></div>
+<div class="row"><div>NVIDIA 显卡<div class="sub" id="gpuState">正在读取 NVML…</div></div><span id="gpuValue"></span></div>
+</div>
+</section>
+</div>
+<footer><span id="toast">更改自动保存　·　双击浮窗打开设置</span><button class="primary" id="close">完成</button></footer>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], send=s=>window.ipc.postMessage(s);
+let {cfg,defaults,fonts}=window.initial, values=Array(6).fill('—');
+for(const f of new Set([defaults.font,cfg.font,...fonts]))$('select').add(new Option(f,f));
+const groups=[['sizes','size','字号',9,32,' px'],['sizes','scale','缩放',50,220,'%'],['optics','frost','磨砂度'],['optics','refraction','折射度'],['optics','saturation','饱和度'],['optics','tint','染色度'],['optics','acrylic','亚克力'],['optics','rim','边缘光'],['wash','opacity','不透明度'],['wash','radius','圆角',0,50,' px']];
+for(const [box,key,title,min=0,max=100,unit='%'] of groups){
+ const row=document.createElement('label');row.className='range';
+ row.innerHTML='<span>'+title+'</span><input type="range" min="'+min+'" max="'+max+'" data-key="'+key+'"><output data-unit="'+unit+'"></output>';
+ $('#'+box).append(row);
+}
+const names=['CPU 利用率','CPU 温度','内存用量','显卡利用率','显卡温度','显存用量'];
+for(const i of [0,3,1,4,2,5]){
+ const row=document.createElement('div');row.className='metric';
+ row.innerHTML='<span>'+names[i]+'</span><input type="text" class="symbol" maxlength="8" placeholder="＋" aria-label="'+names[i]+'图标" data-key="icons" data-id="'+i+'"><input type="text" maxlength="20" aria-label="'+names[i]+'文案" data-key="labels" data-id="'+i+'">';
+ $('#fields').append(row);
+}
+const sample=$('#sample');
+function preview(){
+ sample.replaceChildren();
+ for(let i=0;i<6;i++){
+  const item=document.createElement('span'),v=document.createElement('b');
+  item.textContent=(cfg.icons[i]?cfg.icons[i]+' ':'')+cfg.labels[i]+' ';
+  v.textContent=values[i];v.style.color=cfg.accent;item.append(v);sample.append(item);
+ }
+ Object.assign(sample.style,{color:cfg.label,fontFamily:cfg.font,fontWeight:cfg.bold?600:400,fontSize:cfg.size+'px',backgroundColor:cfg.wash+Math.round(cfg.opacity*2.55).toString(16).padStart(2,'0'),backdropFilter:cfg.glass?'blur('+cfg.frost/6+'px) saturate('+(100+cfg.saturation*2)+'%) brightness('+(1-.005*cfg.tint)+')':'none',borderRadius:cfg.radius+'px'});
+ sample.style.transform='scale('+Math.min(cfg.scale/100,(sample.parentElement.clientWidth-30)/sample.offsetWidth,90/sample.offsetHeight)+')';
+ $('#icons').textContent=cfg.icons.some(Boolean)?'清空图标':'添加一组图标';
+}
+function label(el){if(el.type==='range')el.nextElementSibling.textContent=el.value+el.nextElementSibling.dataset.unit}
+window.sync=c=>{
+ cfg=c;
+ for(const el of all('[data-key]')){
+  const {key,id}=el.dataset;
+  if(el.type==='checkbox')el.checked=cfg[key];
+  else el.value=id==null?cfg[key]:cfg[key][id];
+  label(el);
+ }
+ preview();
+};
+function commit(){send(JSON.stringify(cfg));preview()}
+for(const el of all('[data-key]')){
+ el.addEventListener('input',()=>{
+  const {key,id}=el.dataset;
+  if(id!=null)cfg[key][id]=el.value;
+  else cfg[key]=el.type==='range'?+el.value:el.type==='checkbox'?el.checked:el.value;
+  label(el);commit();
+ });
+}
+all('nav button').forEach((btn,i)=>btn.onclick=()=>{
+ all('nav button').forEach(b=>b.classList.toggle('on',b===btn));
+ all('section').forEach((s,j)=>s.hidden=i!==j);
+ window.scrollTo(0,0);preview();
+});
+$('#icons').onclick=()=>{cfg.icons=cfg.icons.some(Boolean)?Array(6).fill(''):['◈','🌡','▤','▣','🌡','▥'];sync(cfg);commit()};
+function reset(keys){for(const k of keys)cfg[k]=structuredClone(defaults[k]);sync(cfg);commit()}
+$('#resetText').onclick=()=>reset(['size','font','scale','bold','accent','label','labels','icons']);
+$('#resetGlass').onclick=()=>reset(['glass','wash',...groups.slice(2).map(g=>g[1])]);
+for(const id of ['sensor','position','close'])$('#'+id).onclick=()=>send(id);
+window.notice=s=>{$('#toast').textContent=s;$('#toast').classList.add('err')};
+window.statusUpdate=s=>{
+ values=s.values;preview();
+ $('#status').textContent=s.glass;
+ $('#tempState').textContent=s.temp?'Intel · PawnIO 已连接，当前 '+values[1]:s.msg||'需安装 PawnIO，可选仅本次或长期授权。';
+ $('#sensor').hidden=s.temp||s.busy||s.installed;
+ $('#readerState').textContent=s.installed?'已启用。浮窗启动时自动采集，退出时停止。':'确认一次 UAC，之后由 Windows 计划任务按需读取温度。';
+ $('#reader').disabled=s.busy;
+ $('#reader').textContent=s.busy?'正在处理…':s.installed?'撤销授权':'启用长期授权';
+ $('#reader').onclick=()=>send(s.installed?'removeReader':'enableReader');
+ $('#gpuState').textContent=s.gpu?'已连接 NVML · 使用第一张 NVIDIA 显卡':'未连接，请检查 NVIDIA 驱动。';
+ $('#gpuValue').textContent=values[4];
+};
+window.addEventListener('resize',preview);
+window.addEventListener('keydown',e=>{if(e.key==='Escape')send('close')});
+window.addEventListener('contextmenu',e=>{if(e.target.type!=='text')e.preventDefault()});
+sync(cfg);send('ready')
+</script>
+</html>
+
