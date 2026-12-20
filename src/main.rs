@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 #![allow(unsafe_op_in_unsafe_fn)]
 mod config;
+mod dock;
 mod render;
 mod scheduler;
 mod sensors;
@@ -33,6 +34,7 @@ const OPEN: u32 = WM_APP + 2;
 const TIMER: usize = 101;
 enum Event {
     Tick,
+    LayerChange,
     Settings,
     ClosePanel,
     PanelResize,
@@ -90,10 +92,12 @@ unsafe fn fullscreen(hwnd: HWND) -> bool {
     }
     let mut name = [0u16; 128];
     let n = GetClassNameW(h, &mut name) as usize;
+    let class = String::from_utf16_lossy(&name[..n]);
     if matches!(
-        String::from_utf16_lossy(&name[..n]).as_str(),
+        class.as_ref(),
         "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd" | "GlassPulse.Settings"
-    ) {
+    ) || class.starts_with("rustyfiles.Dock")
+    {
         return false;
     }
     let mut r = RECT::default();
@@ -108,7 +112,7 @@ unsafe fn fullscreen(hwnd: HWND) -> bool {
     r.right += origin.x;
     r.top = origin.y;
     r.bottom += origin.y;
-    covers(r, monitor(hwnd).rcMonitor)
+    covers(r, monitor(hwnd).rcMonitor) && !(class == "Zed::Window" && dock::is_dock_host(h))
 }
 unsafe extern "system" fn panel_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match m {
@@ -144,6 +148,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
     match m {
         WM_CLOSE => enqueue(Event::Quit),
         WM_TIMER if w.0 == TIMER => enqueue(Event::Tick),
+        dock::CHECK => enqueue(Event::LayerChange),
         WM_LBUTTONDOWN => enqueue(Event::StartDrag),
         WM_MOUSEMOVE if w.0 & 1 != 0 => enqueue(Event::Move),
         WM_LBUTTONUP | WM_CAPTURECHANGED => enqueue(Event::StopDrag),
@@ -190,6 +195,7 @@ unsafe fn tray(h: HWND, action: NOTIFY_ICON_MESSAGE) {
 }
 struct App {
     hwnd: HWND,
+    dock: dock::Watch,
     cfg: Config,
     painter: Painter,
     plan: Plan,
@@ -233,8 +239,14 @@ unsafe fn window_layer(hwnd: HWND, topmost: bool) -> Result<()> {
     Ok(())
 }
 impl App {
-    unsafe fn set_layer(&self) -> Result<()> {
+    unsafe fn set_layer(&mut self) -> Result<()> {
+        self.dock.enable(self.hwnd, self.cfg.topmost);
         window_layer(self.hwnd, self.cfg.topmost)
+    }
+    unsafe fn maintain_layer(&mut self) {
+        if self.cfg.topmost && !self.hidden {
+            self.dock.repair(self.hwnd);
+        }
     }
     unsafe fn place(&self) {
         let (w, h) = (self.plan.w, self.plan.h);
@@ -359,6 +371,8 @@ impl App {
             self.status();
             dirty = true
         }
+        // This also catches missed WinEvents, a restarted Dock and display changes.
+        self.maintain_layer();
         let running = rf_glass::state(self.hwnd.0 as isize) == rf_glass::GlassState::Running;
         if !hide && (dirty || running != self.running) {
             self.paint()?
@@ -503,6 +517,10 @@ impl App {
         match e {
             Event::Quit => return Ok(false),
             Event::Tick => self.tick()?,
+            Event::LayerChange => {
+                dock::acknowledge();
+                self.maintain_layer();
+            }
             Event::Menu => self.menu()?,
             Event::Display => self.layout()?,
             Event::TrayRestore => tray(self.hwnd, NIM_ADD),
@@ -653,6 +671,7 @@ unsafe fn run() -> Result<()> {
     sensors::spawn(tx);
     let mut app = App {
         hwnd,
+        dock: dock::Watch::default(),
         cfg,
         painter,
         plan,
